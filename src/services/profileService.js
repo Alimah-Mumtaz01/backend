@@ -1,4 +1,5 @@
 const { User, Address } = require("../models");
+const { geocodeAddress } = require("./geocodingService");
 
 const getProfile = async (id_user) => {
     const user = await User.findByPk(id_user, {
@@ -34,16 +35,32 @@ const savePrimaryAddress = async (id_user, addressData) => {
         throw new Error("Data customer tidak ditemukan");
     }
 
+    const location = await geocodeAddress(addressData.alamat);
+
+    if (!location) {
+        const error = new Error(
+            "Alamat tidak ditemukan. Periksa kembali alamat yang dimasukkan."
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    const addressValues = {
+        ...addressData,
+        latitude: location.latitude,
+        longitude: location.longitude,
+    };
+
     const [address, created] = await Address.findOrCreate({
         where: { id_user },
         defaults: {
             id_user,
-            ...addressData,
+            ...addressValues,
         },
     });
 
     if (!created) {
-        await address.update(addressData);
+        await address.update(addressValues);
     }
 
     return address;
