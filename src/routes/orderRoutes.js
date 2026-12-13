@@ -53,6 +53,13 @@ router.put(
     orderController.updateShipping
 );
 
+// Customer menyelesaikan pesanan yang sudah siap diambil atau dikirim.
+router.put(
+    "/my-orders/:id_order/complete",
+    authMiddleware,
+    orderController.completeMyOrder
+);
+
 // Mengambil status pesanan customer.
 router.get(
     "/my-orders/:id_order/status",
