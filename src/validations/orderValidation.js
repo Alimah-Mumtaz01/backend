@@ -206,8 +206,7 @@ const updateOrderStatusSchema = Joi.object({
             'dibatalkan',
             'diproses',
             'siap_diambil',
-            'sedang_dikirim',
-            'selesai'
+            'sedang_dikirim'
         )
         .required()
         .messages({
