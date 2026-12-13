@@ -379,6 +379,15 @@ const getOrdersByUser = async (id_user) => {
             where: { id_user },
             include: [
                 {
+                    model: User,
+                    as: 'user',
+                    attributes: [
+                        'id_user',
+                        'nama',
+                        'no_hp',
+                    ],
+                },
+                {
                     model: OrderItem,
                     as: 'orderItems',
                     include: [
@@ -629,14 +638,6 @@ const allowedTransitions = {
         'siap_diambil',
         'sedang_dikirim',
     ],
-
-    siap_diambil: [
-        'selesai',
-    ],
-
-    sedang_dikirim: [
-        'selesai',
-    ],
 };
 
 const cancelableStatus = [
@@ -663,6 +664,14 @@ const updateOrderStatus = async (
         if (!order) {
             const error = new Error('Order tidak ditemukan');
             error.statusCode = 404;
+            throw error;
+        }
+
+        if (status_order_baru === 'selesai') {
+            const error = new Error(
+                'Status selesai hanya dapat dikonfirmasi oleh customer'
+            );
+            error.statusCode = 403;
             throw error;
         }
 
@@ -783,6 +792,55 @@ const updateOrderStatus = async (
     }
 };
 
+const completeOrderByCustomer = async (id_order, id_user) => {
+    const transaction = await sequelize.transaction();
+
+    try {
+        const orderId = Number(id_order);
+
+        if (!Number.isInteger(orderId) || orderId <= 0) {
+            const error = new Error('ID pesanan tidak valid');
+            error.statusCode = 400;
+            throw error;
+        }
+
+        const order = await Order.findOne({
+            where: {
+                id_order: orderId,
+                id_user,
+            },
+            transaction,
+            lock: transaction.LOCK.UPDATE,
+        });
+
+        if (!order) {
+            const error = new Error('Pesanan tidak ditemukan');
+            error.statusCode = 404;
+            throw error;
+        }
+
+        if (
+            order.status_order !== 'siap_diambil' &&
+            order.status_order !== 'sedang_dikirim'
+        ) {
+            const error = new Error(
+                'Pesanan baru dapat diselesaikan setelah siap diambil atau dikirim'
+            );
+            error.statusCode = 400;
+            throw error;
+        }
+
+        order.status_order = 'selesai';
+        await order.save({ transaction });
+        await transaction.commit();
+
+        return order;
+    } catch (error) {
+        await transaction.rollback();
+        throw error;
+    }
+};
+
 const getOrderStatusByUser = async (
     id_order,
     id_user
@@ -887,4 +945,5 @@ module.exports = {
     updateShipping,
     getOrderStatusByUser,
     updateOrderStatus,
+    completeOrderByCustomer,
 };
