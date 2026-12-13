@@ -178,6 +178,29 @@ const getMyOrderStatus = async (req, res) => {
     }
 };
 
+const completeMyOrder = async (req, res) => {
+    try {
+        const { id_order } = req.params;
+        const id_user = req.user.id_user;
+
+        const order = await orderService.completeOrderByCustomer(
+            id_order,
+            id_user
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: 'Pesanan berhasil diselesaikan',
+            data: order,
+        });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Terjadi kesalahan pada server',
+        });
+    }
+};
+
 const getCustomerOrderHistoryAdmin = async (req, res) => {
     try {
         const { id_user } = req.params;
@@ -220,4 +243,5 @@ module.exports = {
     updateShipping,
     updateOrderStatus,
     getMyOrderStatus,
+    completeMyOrder,
 };
