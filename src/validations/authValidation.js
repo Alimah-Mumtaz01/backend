@@ -46,6 +46,39 @@ const registerSchema = Joi.object({
         }),
 });
 
+const googleRegisterSchema = Joi.object({
+    credential: Joi.string()
+        .trim()
+        .min(1)
+        .max(5000)
+        .required()
+        .messages({
+            "string.empty": "Token Google wajib diisi",
+            "any.required": "Token Google wajib diisi",
+            "string.max": "Token Google tidak valid",
+        }),
+
+    no_hp: Joi.string()
+        .pattern(/^(\+62|62|0)8[1-9][0-9]{7,11}$/)
+        .required()
+        .messages({
+            "string.pattern.base": "Format nomor handphone tidak valid",
+            "string.empty": "Nomor handphone wajib diisi",
+            "any.required": "Nomor handphone wajib diisi",
+        }),
+
+    password: Joi.string()
+        .min(6)
+        .max(100)
+        .required()
+        .messages({
+            "string.empty": "Password wajib diisi",
+            "string.min": "Password minimal 6 karakter",
+            "string.max": "Password maksimal 100 karakter",
+            "any.required": "Password wajib diisi",
+        }),
+});
+
 const loginSchema = Joi.object({
     email: Joi.string()
         .trim()
@@ -67,5 +100,6 @@ const loginSchema = Joi.object({
 
 module.exports = {
     registerSchema,
+    googleRegisterSchema,
     loginSchema,
 };
